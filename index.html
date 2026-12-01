@@ -40,4 +40,84 @@
 <script>
 (()=>{const root=document.documentElement,theme=document.getElementById('theme'),menu=document.getElementById('menu'),links=document.getElementById('navlinks');function setTheme(t){root.dataset.theme=t;theme.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');theme.innerHTML=t==='dark'?'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>':'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.8 14.2A9 9 0 0 1 9.8 3.2 9 9 0 1 0 20.8 14.2Z"/></svg>';document.querySelector('meta[name=theme-color]').content=t==='dark'?'#171c19':'#f5f2eb'}try{setTheme(localStorage.getItem('mc-theme')||'light')}catch{setTheme('light')}theme.addEventListener('click',()=>{let t=root.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem('mc-theme',t)}catch{}});function close(){links.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open menu')}menu.addEventListener('click',()=>{if(links.classList.contains('open'))close();else{links.classList.add('open');menu.setAttribute('aria-expanded','true');menu.setAttribute('aria-label','Close menu')}});links.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&links.classList.contains('open')){close();menu.focus()}});document.getElementById('year').textContent=new Date().getFullYear()})();
 </script>
+
+<!-- Portfolio analytics: set the two public project identifiers after account setup.
+     Tracking remains off until a valid ID is configured and the visitor opts in. -->
+<script>
+(()=>{
+  const config={ga4:'',clarity:''};
+  const ga=/^G-[A-Z0-9]+$/.test(config.ga4), mc=/^[a-z0-9]{5,32}$/i.test(config.clarity);
+  if(!ga&&!mc)return;
+  if(location.hostname!=='iammanohar.com'&&location.hostname!=='www.iammanohar.com')return;
+  const key='mc-analytics-choice-v1';
+  const get=()=>{try{return localStorage.getItem(key)}catch{return null}};
+  const set=value=>{try{localStorage.setItem(key,value)}catch{}};
+  const params=new URLSearchParams(location.search);
+  let testing=params.get('analytics_test')==='1';
+  try{if(testing)sessionStorage.setItem('mc-analytics-test','1');testing=testing||sessionStorage.getItem('mc-analytics-test')==='1'}catch{}
+  if(testing||navigator.globalPrivacyControl===true)return;
+  let started=false;
+  const load=src=>{const script=document.createElement('script');script.async=true;script.src=src;document.head.appendChild(script)};
+  function event(name,properties={}){
+    if(!started||get()!=='yes')return;
+    if(ga)window.gtag('event',name,properties);
+    if(mc)window.clarity('event',properties.section_id?name+'_'+properties.section_id:properties.destination?name+'_'+properties.destination:name);
+  }
+  function start(){
+    if(started||get()!=='yes')return;started=true;
+    if(ga){
+      window.dataLayer=window.dataLayer||[];
+      window.gtag=function(){window.dataLayer.push(arguments)};
+      window.gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      window.gtag('js',new Date());
+      window.gtag('config',config.ga4,{allow_google_signals:false,allow_ad_personalization_signals:false});
+      load('https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(config.ga4));
+    }
+    if(mc){
+      window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};
+      window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'granted'});
+      load('https://www.clarity.ms/tag/'+encodeURIComponent(config.clarity));
+    }
+    const seen=new Set();
+    if('IntersectionObserver' in window){
+      const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{
+        if(entry.isIntersecting&&!seen.has(entry.target.id)){seen.add(entry.target.id);event('portfolio_section_view',{section_id:entry.target.id});observer.unobserve(entry.target)}
+      })},{rootMargin:'-20% 0px -35% 0px'});
+      ['independent','featured','ventures','professional','work','background','approach','thinking','contact'].forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el)});
+    }
+    document.addEventListener('click',e=>{
+      const a=e.target instanceof Element?e.target.closest('a[href]'):null;if(!a)return;
+      const href=a.getAttribute('href')||'';
+      if(href.startsWith('mailto:')){event('portfolio_contact_click',{destination:'email'});return}
+      if(href.startsWith('#'))return;
+      try{const url=new URL(href,location.href);const host=url.hostname.replace(/^www\./,'');
+        const destinations={'linkedin.com':'linkedin','washradar.ca':'washradar','thepromptcue.com':'promptcue','healpathglobal.com':'healpath'};
+        if(destinations[host])event('portfolio_link_click',{destination:destinations[host]});
+        else if(url.pathname.toLowerCase().endsWith('.pdf'))event('portfolio_resume_click',{destination:'pdf'});
+      }catch{}
+    });
+  }
+  const style=document.createElement('style');
+  style.textContent='#mc-analytics-panel{position:fixed;bottom:16px;left:16px;right:16px;max-width:460px;z-index:2000;background:var(--paper,#f5f2eb);color:var(--ink,#1b211d);border:1px solid var(--line,#d8d7cc);padding:18px;box-shadow:0 8px 24px #0002;font:400 14px/1.5 var(--sans,Arial,sans-serif);border-radius:8px}#mc-analytics-panel[hidden]{display:none}#mc-analytics-panel p{margin:0 0 12px}#mc-analytics-panel button,#mc-analytics-settings{font:inherit;cursor:pointer}#mc-analytics-panel button{padding:7px 12px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:4px;margin-right:8px}#mc-analytics-panel a{text-decoration:underline}#mc-analytics-settings{background:none;border:0;color:inherit;text-decoration:underline;padding:0}';
+  document.head.appendChild(style);
+  const panel=document.createElement('aside');panel.id='mc-analytics-panel';panel.hidden=get()!==null;panel.setAttribute('aria-label','Optional website analytics');
+  panel.innerHTML='<p><strong>Optional website analytics</strong></p><p>With your permission, Google Analytics and/or Microsoft Clarity help measure visits, clicks and browsing behavior (including session recordings). You can decline or change your choice at any time. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google privacy</a> and <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer">Microsoft privacy</a>.</p><button type="button" data-choice="yes">Allow analytics</button><button type="button" data-choice="no">Decline</button>';
+  document.body.appendChild(panel);
+  const settings=document.createElement('button');settings.type='button';settings.id='mc-analytics-settings';settings.textContent='Analytics preferences';
+  const footer=document.querySelector('.footerinner');if(footer)footer.appendChild(settings);
+  settings.addEventListener('click',()=>{panel.hidden=false;panel.querySelector('button').focus()});
+  panel.addEventListener('click',e=>{
+    const button=e.target instanceof Element?e.target.closest('button[data-choice]'):null;if(!button)return;
+    const choice=button.dataset.choice;set(choice);panel.hidden=true;
+    if(choice==='yes')start();
+    else if(started){
+      if(ga)window.gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      if(mc)window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'denied'});
+      location.reload();
+    }
+  });
+  start();
+})();
+</script>
+
 </body></html>
